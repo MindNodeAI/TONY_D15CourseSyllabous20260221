@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>課程大綱產生器 v3.1 (行銷升級版) - TONY STUDIO</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+
+        /* Typography Styles */
+        .prose h1 {
+            font-size: 1.875rem;
+            line-height: 2.25rem;
+            color: #1e293b;
+            border-bottom: 4px solid #334155;
+            padding-bottom: 1rem;
+            margin-top: 2rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-weight: 800;
+        }
+        .prose h2 {
+            font-size: 1.5rem;
+            line-height: 2rem;
+            color: #ffffff;
+            background-color: #334155;
+            padding: 0.75rem 1.25rem;
+            margin-top: 2.5rem;
+            margin-bottom: 1.25rem;
+            font-weight: 700;
+            border-left: 12px solid #1e293b;
+            border-radius: 0.125rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .prose h3 {
+            font-size: 1.25rem;
+            line-height: 1.75rem;
+            color: #334155;
+            margin-top: 2rem;
+            margin-bottom: 0.75rem;
+            font-weight: 700;
+            border-bottom: 2px solid #cbd5e1;
+            padding-bottom: 0.25rem;
+            display: inline-block;
+        }
+        .prose p {
+            margin-bottom: 1rem;
+            line-height: 1.75;
+            text-align: justify;
+        }
+        .prose ul {
+            list-style-type: disc;
+            padding-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .prose li {
+            margin-bottom: 0.5rem;
+        }
+        .prose table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 2rem 0;
+            font-size: 0.95rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        }
+        .prose th {
+            border: 1px solid #cbd5e1;
+            background-color: #f1f5f9;
+            color: #334155;
+            padding: 0.75rem;
+            font-weight: 700;
+            text-align: center;
+        }
+        .prose td {
+            border: 1px solid #e2e8f0;
+            padding: 0.75rem;
+            vertical-align: top;
+        }
+        .prose strong {
+            color: #1d4ed8;
+            font-weight: 800;
+            background-color: #eff6ff;
+            padding: 0 0.25rem;
+            border-radius: 0.125rem;
+        }
+        .prose blockquote {
+            border-left: 4px solid #3b82f6;
+            background-color: #f8fafc;
+            padding: 1rem;
+            margin: 1.5rem 0;
+            font-style: italic;
+            color: #475569;
+        }
+        
+        /* Animations */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .spin-slow { animation: spin 2s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* Toast Container */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            background: #1e293b;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            font-size: 0.9rem;
+            min-width: 250px;
+            animation: slideIn 0.3s ease-out forwards;
+            opacity: 0;
+            transform: translateX(100%);
+        }
+        .toast.success { border-left: 4px solid #22c55e; }
+        .toast.info { border-left: 4px solid #3b82f6; }
+        .toast.warning { border-left: 4px solid #f59e0b; }
+        
+        @keyframes slideIn {
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes fadeOut {
+            to { opacity: 0; transform: translateY(10px); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-slate-800 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <img src="https://i.postimg.cc/fT2sQW09/1.png" alt="Logo" class="h-10 w-auto rounded bg-white p-1" />
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">課程大綱產生器</h1>
+                    <p class="text-xs text-slate-400">Powered by Gemini & TONY Studio</p>
+                </div>
+            </div>
+            <!-- Navigation -->
+            <div class="flex items-center space-x-3">
+                <button onclick="app.createNewProject()" class="flex items-center justify-center px-4 py-2 rounded-md transition-all duration-200 font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 bg-slate-700 text-slate-100 hover:bg-slate-600 border border-slate-600 shadow-sm text-sm">
+                    <i data-lucide="plus" class="w-4 h-4 mr-2"></i> 新專案
+                </button>
+                <button onclick="app.toggleHistory()" class="flex items-center justify-center px-4 py-2 rounded-md transition-all duration-200 font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 bg-slate-700 text-slate-100 hover:bg-slate-600 border border-slate-600 shadow-sm text-sm">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 mr-2"></i> 歷史紀錄
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl mx-auto w-full p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Inputs (4 cols) -->
+        <div class="lg:col-span-4 space-y-6">
+            
+            <!-- API Key Section -->
+            <div id="api-key-container" class="rounded-xl shadow-sm border p-4 transition-all bg-red-50 border-red-200">
+                <h2 class="text-sm font-bold mb-3 flex items-center justify-between">
+                    <span class="flex items-center" id="api-status-text">
+                        <i data-lucide="key" class="w-4 h-4 mr-2"></i> 請先設定 API Key
+                    </span>
+                    <i id="api-status-icon" data-lucide="alert-circle" class="w-4 h-4 text-red-600"></i>
+                </h2>
+                <input type="password" id="api-key-input" class="w-full border p-2 rounded mb-2 text-sm bg-white border-red-300" placeholder="在此貼上 Google Gemini API Key">
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="flex items-center text-xs text-blue-600 hover:text-blue-800 font-bold mt-2">
+                    <i data-lucide="external-link" class="w-3 h-3 mr-1"></i> 點此免費獲取 API Key
+                </a>
+            </div>
+
+            <!-- Profile Card -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col items-center text-center">
+                <img src="https://i.postimg.cc/Gh8Zt7SX/S_56844323.jpg" alt="TONY" class="w-24 h-24 rounded-full border-4 border-slate-100 mb-4 object-cover" />
+                <h3 class="text-lg font-bold text-slate-800">TONY 楊文澤</h3>
+                <p class="text-sm text-blue-600 font-medium mb-2">AI 導師 | 數位行銷顧問 | 大學講師</p>
+                <p class="text-xs text-slate-500 leading-relaxed text-left w-full mt-2">
+                    「好的架構是成功的一半。」<br/>
+                    <span class="text-blue-600 font-bold">New!</span> 新增「宣傳精簡版」與「社群貼文」生成功能。
+                </p>
+            </div>
+
+            <!-- Input Form -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 relative">
+                <!-- Overlay if no API key -->
+                <div id="api-overlay" class="absolute inset-0 bg-white/60 z-10 flex items-center justify-center backdrop-blur-sm rounded-xl">
+                    <p class="text-slate-800 font-bold bg-white p-3 rounded shadow-lg border">請先在上方輸入 API Key</p>
+                </div>
+
+                <h2 class="text-lg font-bold text-slate-800 mb-6 flex items-center border-b pb-3">
+                    <span class="bg-slate-800 text-white text-xs px-2 py-1 rounded mr-2 font-mono">STEP 1</span> 
+                    定義課程參數
+                </h2>
+
+                <!-- Situation -->
+                <div class="mb-5 group">
+                    <label class="text-sm font-bold text-slate-700 flex items-center mb-2 group-hover:text-blue-700 transition-colors">
+                        <i data-lucide="layout" class="w-4 h-4 mr-2 text-slate-400 group-hover:text-blue-600"></i> 上課情境
+                    </label>
+                    <select id="input-situation" class="w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2.5 bg-slate-50 hover:bg-white transition-colors"></select>
+                </div>
+
+                <!-- Audience -->
+                <div class="mb-5 group">
+                    <label class="text-sm font-bold text-slate-700 flex items-center mb-2 group-hover:text-blue-700 transition-colors">
+                        <i data-lucide="users" class="w-4 h-4 mr-2 text-slate-400 group-hover:text-blue-600"></i> 目標對象
+                    </label>
+                    <select id="input-audience" class="w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2.5 bg-slate-50 hover:bg-white transition-colors"></select>
+                </div>
+
+                <!-- Duration -->
+                <div class="mb-5 group">
+                    <label class="text-sm font-bold text-slate-700 flex items-center mb-2 group-hover:text-blue-700 transition-colors">
+                        <i data-lucide="clock" class="w-4 h-4 mr-2 text-slate-400 group-hover:text-blue-600"></i> 時段模組
+                    </label>
+                    <select id="input-duration" class="w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2.5 bg-slate-50 hover:bg-white transition-colors"></select>
+                </div>
+
+                <!-- Topic & Brainstorming -->
+                <div class="mb-5 group relative">
+                    <div class="flex justify-between items-center mb-2">
+                        <!-- Label changed to blue to match -->
+                        <label class="text-sm font-bold text-blue-800 flex items-center group-hover:text-blue-900 transition-colors">
+                            <i data-lucide="book-open" class="w-4 h-4 mr-2 text-blue-600 group-hover:text-blue-700"></i> 核心課程主題
+                        </label>
+                        <button id="btn-brainstorm" onclick="app.callGeminiAPI('brainstorm')" class="text-xs flex items-center bg-purple-100 text-purple-700 px-2 py-1 rounded hover:bg-purple-200 transition-colors disabled:opacity-50" title="輸入關鍵字，讓 AI 幫您想標題">
+                            <i data-lucide="sparkles" class="w-3 h-3 mr-1"></i> <span>AI 靈感發想</span>
+                        </button>
+                    </div>
+                    <!-- Textarea background changed to blue -->
+                    <textarea id="input-topic" class="w-full rounded-md border-blue-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-3 h-20 bg-blue-50 hover:bg-blue-100 transition-colors text-base text-blue-900 placeholder-blue-400" placeholder="輸入關鍵字 (如：AI 行銷)，再點擊右上角「AI 靈感發想」..."></textarea>
+                    
+                    <!-- Brainstorm Suggestions -->
+                    <div id="suggestions-container" class="mt-3 bg-purple-50 p-3 rounded-lg border border-purple-100 hidden fade-in">
+                        <h4 class="text-xs font-bold text-purple-800 mb-2 flex items-center">
+                            <i data-lucide="lightbulb" class="w-3 h-3 mr-1"></i> 點擊標題即可套用：
+                        </h4>
+                        <div id="suggestions-list" class="space-y-2">
+                            <!-- Items populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Supplement -->
+                <div class="mb-5 group">
+                    <label class="text-sm font-bold text-slate-700 flex items-center mb-2 group-hover:text-blue-700 transition-colors">
+                        <i data-lucide="pen-tool" class="w-4 h-4 mr-2 text-slate-400 group-hover:text-blue-600"></i> 課程背景與特色補充 (選填)
+                    </label>
+                    <textarea id="input-supplement" class="w-full rounded-md border-slate-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-3 h-24 bg-slate-50 hover:bg-white transition-colors text-sm" placeholder="例如：龍華科大數商系大三學生，已有基礎行銷概念，希望加強 AI 工具實作比例..."></textarea>
+                </div>
+
+                <!-- Generate Button -->
+                <button id="btn-generate" onclick="app.callGeminiAPI('initial')" class="w-full mt-4 flex items-center justify-center px-4 py-3 rounded-md transition-all duration-200 font-medium focus:outline-none focus:ring-2 focus:ring-offset-2 bg-slate-800 text-white hover:bg-slate-700 shadow-lg shadow-slate-200 text-lg disabled:opacity-50 disabled:cursor-not-allowed group">
+                    <i data-lucide="play" class="w-5 h-5 mr-2 group-disabled:hidden"></i> 
+                    <i data-lucide="loader-2" class="w-5 h-5 mr-2 animate-spin hidden group-disabled:block"></i>
+                    <span class="btn-text">Step 2: 生成初稿</span>
+                </button>
+                
+                <p id="error-msg" class="text-red-500 text-sm mt-2 font-bold bg-red-50 p-2 rounded text-center hidden"></p>
+            </div>
+
+            <!-- Refinement Section -->
+            <div id="refinement-section" class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 fade-in ring-2 ring-blue-100 hidden">
+                <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center border-b pb-2">
+                    <span class="bg-blue-600 text-white text-xs px-2 py-1 rounded mr-2 font-mono">STEP 3</span> 
+                    迭代修正
+                </h2>
+                <textarea id="input-refine" class="w-full rounded-md border-blue-200 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-3 h-32 mb-4 bg-blue-50" placeholder="例如：請增加更多實作案例..."></textarea>
+                <button id="btn-refine" onclick="app.callGeminiAPI('refine')" class="w-full flex items-center justify-center px-4 py-2 rounded-md transition-all duration-200 font-medium bg-blue-600 text-white hover:bg-blue-700 shadow-md shadow-blue-200 disabled:opacity-50 group">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 mr-2 group-disabled:hidden"></i> 
+                    <i data-lucide="loader-2" class="w-4 h-4 mr-2 animate-spin hidden group-disabled:block"></i>
+                    <span class="btn-text">Step 4: 執行修正</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Column: Output (8 cols) -->
+        <div class="lg:col-span-8 flex flex-col h-full">
+            <div class="bg-white rounded-xl shadow-lg border border-slate-200 flex-1 flex flex-col overflow-hidden h-[calc(100vh-8rem)]">
+                
+                <!-- Toolbar -->
+                <div class="bg-slate-50 border-b border-slate-200 p-4 flex justify-between items-center shadow-sm z-10 flex-wrap gap-2">
+                    <h3 class="font-bold text-slate-700 flex items-center">
+                        <i data-lucide="file-text" class="w-5 h-5 mr-2 text-blue-600"></i> 大綱預覽
+                    </h3>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- AI Tools Container -->
+                        <div id="ai-tools-controls" class="flex items-center space-x-1 border-r border-slate-200 pr-2 mr-1">
+                             <button id="btn-translate" onclick="app.callGeminiAPI('translate')" class="text-xs flex items-center justify-center px-2 py-1.5 rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-blue-600 disabled:opacity-50 group transition-all" title="將當前內容翻譯為英文">
+                                <i data-lucide="globe" class="w-4 h-4 mr-1 group-disabled:hidden"></i>
+                                <span class="btn-text">翻譯英文</span>
+                            </button>
+                            
+                            <button id="btn-promo" onclick="app.callGeminiAPI('promo')" class="text-xs flex items-center justify-center px-2 py-1.5 rounded-md border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 group transition-all" title="生成宣傳精簡版 (DM用)">
+                                <i data-lucide="megaphone" class="w-4 h-4 mr-1 group-disabled:hidden"></i>
+                                <span class="btn-text">宣傳精簡版</span>
+                            </button>
+
+                            <button id="btn-social" onclick="app.callGeminiAPI('social')" class="text-xs flex items-center justify-center px-2 py-1.5 rounded-md border border-pink-200 bg-pink-50 text-pink-700 hover:bg-pink-100 disabled:opacity-50 group transition-all" title="生成社群貼文版 (FB/IG)">
+                                <i data-lucide="share-2" class="w-4 h-4 mr-1 group-disabled:hidden"></i>
+                                <span class="btn-text">社群貼文</span>
+                            </button>
+                        </div>
+                       
+                        <!-- File Operations -->
+                        <div class="flex items-center space-x-2">
+                            <button id="btn-save" onclick="app.saveProject()" class="text-xs flex items-center justify-center px-3 py-1.5 rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 group transition-all">
+                                <i data-lucide="save" class="w-4 h-4 mr-2"></i> <span>儲存</span>
+                            </button>
+                            <button id="btn-export" onclick="app.exportToWord()" class="text-xs flex items-center justify-center px-3 py-1.5 rounded-md bg-blue-600 text-white hover:bg-blue-700 shadow-sm disabled:opacity-50 transition-all">
+                                <i data-lucide="download" class="w-4 h-4 mr-2"></i> 匯出 DOCX
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preview Area -->
+                <div id="preview-container" class="flex-1 overflow-y-auto p-8 sm:p-12 bg-white scroll-smooth relative">
+                    <!-- Default Placeholder -->
+                    <div id="preview-placeholder" class="h-full flex flex-col items-center justify-center text-slate-300">
+                        <div class="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center mb-6">
+                            <i data-lucide="layout" class="w-12 h-12 opacity-40"></i>
+                        </div>
+                        <p class="text-lg font-medium text-slate-500">尚未生成內容</p>
+                        <p class="text-sm mt-2">請先在左上方輸入 API Key，接著填寫參數並生成。</p>
+                    </div>
+                    
+                    <!-- Content -->
+                    <div id="preview-content" class="max-w-3xl mx-auto prose hidden"></div>
+                    
+                    <!-- Restore Banner (Only shown when viewing translated/promo versions) -->
+                    <div id="restore-banner" class="hidden sticky bottom-4 mx-auto max-w-md bg-slate-800 text-white p-3 rounded-full shadow-lg flex justify-between items-center z-20 cursor-pointer hover:bg-slate-700 transition-all" onclick="app.restoreOriginal()">
+                        <div class="flex items-center px-2">
+                            <i data-lucide="info" class="w-4 h-4 mr-2 text-blue-300"></i>
+                            <span class="text-sm">您正在檢視衍生版本</span>
+                        </div>
+                        <button class="bg-white text-slate-800 text-xs font-bold px-3 py-1.5 rounded-full flex items-center">
+                            <i data-lucide="rotate-ccw" class="w-3 h-3 mr-1"></i> 還原回完整大綱
+                        </button>
+                    </div>
+
+                    <div id="preview-footer" class="mt-12 pt-8 border-t border-slate-100 text-center text-slate-400 text-sm hidden">
+                         — TONY STUDIO PROFESSIONAL COURSE PLAN —
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-slate-400 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center text-sm">
+            <p>© 2026 TONY STUDIO. 本教材由 TONY STUDIO 楊文澤顧問設計. All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <!-- History Drawer -->
+    <div id="history-drawer" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-end transition-opacity duration-300 hidden">
+        <div class="bg-white w-full max-w-sm h-full shadow-2xl p-6 overflow-y-auto transform transition-transform duration-300">
+            <div class="flex justify-between items-center mb-6 border-b pb-4">
+                <h3 class="text-xl font-bold flex items-center"><i data-lucide="refresh-cw" class="w-5 h-5 mr-2"></i> 歷史專案</h3>
+                <button onclick="app.toggleHistory()" class="text-slate-500 hover:text-slate-800 text-xl font-bold">✕</button>
+            </div>
+            <div id="history-list" class="space-y-3">
+                <!-- Projects -->
+            </div>
+            <p id="history-empty" class="text-slate-500 text-center mt-10 hidden">尚無儲存的專案</p>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <!-- Application Logic -->
+    <script>
+        // --- Configuration ---
+        const OPTIONS = {
+            situations: ["演講", "企業內訓", "公開班工作坊", "學術課程 (大學/碩士)", "線上直播課程"],
+            audiences: ["中小微企業主", "企業中高階經理人", "基層主管/儲備幹部", "大學生 (大一~大四)", "碩士/EMBA學員", "行銷專業人員"],
+            durations: ["30 分鐘 (演講)", "60 分鐘 (演講)", "3 小時 (半天工作坊)", "6 小時 (全天工作坊)", "12 小時 (兩天工作坊)", "18 週 (學期課程)"]
+        };
+
+        // --- State ---
+        const appState = {
+            apiKey: '',
+            projects: [],
+            currentProject: {
+                id: null,
+                name: '未命名課程',
+                inputs: { 
+                    situation: OPTIONS.situations[0], 
+                    audience: OPTIONS.audiences[0], 
+                    duration: OPTIONS.durations[0], 
+                    topic: '',
+                    backgroundSupplement: ''
+                },
+                generatedContent: '',
+                refinementPrompt: '',
+                history: []
+            },
+            originalContent: null, // Stores original content when viewing alternate versions (EN, Promo, Social)
+            viewMode: 'original', // 'original', 'translate', 'promo', 'social'
+            loading: false,
+            brainstorming: false,
+            suggestedTitles: []
+        };
+
+        // --- Helpers ---
+        const generateId = () => Math.random().toString(36).substr(2, 9);
+
+        // --- Toast System ---
+        const showToast = (message, type = 'info') => {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            let iconName = 'info';
+            if (type === 'success') iconName = 'check-circle';
+            if (type === 'warning') iconName = 'alert-triangle';
+
+            toast.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5 mr-3"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.animation = 'fadeOut 0.3s ease-in forwards';
+                toast.addEventListener('animationend', () => toast.remove());
+            }, 3000);
+        };
+
+        // --- App Object ---
+        const app = {
+            init: () => {
+                lucide.createIcons();
+                
+                const storedKey = localStorage.getItem('gemini_api_key');
+                if (storedKey) {
+                    appState.apiKey = storedKey;
+                    document.getElementById('api-key-input').value = storedKey;
+                    app.updateApiStatus(true);
+                }
+
+                const storedProjects = localStorage.getItem('course_projects');
+                if (storedProjects) {
+                    appState.projects = JSON.parse(storedProjects);
+                }
+
+                app.populateSelect('input-situation', OPTIONS.situations);
+                app.populateSelect('input-audience', OPTIONS.audiences);
+                app.populateSelect('input-duration', OPTIONS.durations);
+
+                app.createNewProject(false);
+
+                document.getElementById('api-key-input').addEventListener('input', (e) => {
+                    appState.apiKey = e.target.value;
+                    localStorage.setItem('gemini_api_key', e.target.value);
+                    app.updateApiStatus(!!e.target.value);
+                });
+
+                ['situation', 'audience', 'duration', 'topic', 'supplement', 'refine'].forEach(field => {
+                    const el = document.getElementById(field === 'refine' ? 'input-refine' : `input-${field}`);
+                    el.addEventListener('input', (e) => {
+                        const key = field === 'supplement' ? 'backgroundSupplement' : field;
+                        if (field === 'refine') {
+                            appState.currentProject.refinementPrompt = e.target.value;
+                        } else {
+                            appState.currentProject.inputs[key] = e.target.value;
+                        }
+                    });
+                });
+            },
+
+            populateSelect: (id, options) => {
+                document.getElementById(id).innerHTML = options.map(opt => `<option value="${opt}">${opt}</option>`).join('');
+            },
+
+            updateApiStatus: (hasKey) => {
+                const container = document.getElementById('api-key-container');
+                const text = document.getElementById('api-status-text');
+                const icon = document.getElementById('api-status-icon');
+                const overlay = document.getElementById('api-overlay');
+                const input = document.getElementById('api-key-input');
+
+                if (hasKey) {
+                    container.className = "rounded-xl shadow-sm border p-4 transition-all bg-green-50 border-green-200";
+                    text.innerHTML = '<i data-lucide="key" class="w-4 h-4 mr-2"></i> API 已連線';
+                    icon.outerHTML = '<i id="api-status-icon" data-lucide="check-circle" class="w-4 h-4 text-green-600"></i>';
+                    input.className = "w-full border p-2 rounded mb-2 text-sm bg-white border-green-300";
+                    overlay.classList.add('hidden');
+                } else {
+                    container.className = "rounded-xl shadow-sm border p-4 transition-all bg-red-50 border-red-200";
+                    text.innerHTML = '<i data-lucide="key" class="w-4 h-4 mr-2"></i> 請先設定 API Key';
+                    icon.outerHTML = '<i id="api-status-icon" data-lucide="alert-circle" class="w-4 h-4 text-red-600"></i>';
+                    input.className = "w-full border p-2 rounded mb-2 text-sm bg-white border-red-300";
+                    overlay.classList.remove('hidden');
+                }
+                lucide.createIcons();
+            },
+
+            updateUI: () => {
+                // Input Sync
+                document.getElementById('input-situation').value = appState.currentProject.inputs.situation;
+                document.getElementById('input-audience').value = appState.currentProject.inputs.audience;
+                document.getElementById('input-duration').value = appState.currentProject.inputs.duration;
+                document.getElementById('input-topic').value = appState.currentProject.inputs.topic;
+                document.getElementById('input-supplement').value = appState.currentProject.inputs.backgroundSupplement;
+                document.getElementById('input-refine').value = appState.currentProject.refinementPrompt;
+
+                // Preview Sync
+                const hasContent = !!appState.currentProject.generatedContent;
+                document.getElementById('preview-placeholder').classList.toggle('hidden', hasContent);
+                document.getElementById('preview-content').classList.toggle('hidden', !hasContent);
+                document.getElementById('preview-footer').classList.toggle('hidden', !hasContent);
+                document.getElementById('refinement-section').classList.toggle('hidden', !hasContent);
+                
+                if (hasContent) {
+                    document.getElementById('preview-content').innerHTML = appState.currentProject.generatedContent;
+                }
+
+                // Restore Banner Logic
+                const isAlternateView = !!appState.originalContent;
+                const banner = document.getElementById('restore-banner');
+                if (isAlternateView) {
+                    banner.classList.remove('hidden');
+                    banner.classList.add('flex');
+                } else {
+                    banner.classList.add('hidden');
+                    banner.classList.remove('flex');
+                }
+
+                // Button States & Feedback
+                const genBtn = document.getElementById('btn-generate');
+                const brainBtn = document.getElementById('btn-brainstorm');
+                const refineBtn = document.getElementById('btn-refine');
+                
+                // AI Tools Buttons
+                const translateBtn = document.getElementById('btn-translate');
+                const promoBtn = document.getElementById('btn-promo');
+                const socialBtn = document.getElementById('btn-social');
+                
+                // Disable all if loading or no content
+                const toolsDisabled = appState.loading || !hasContent;
+                
+                [translateBtn, promoBtn, socialBtn].forEach(btn => {
+                    btn.disabled = toolsDisabled;
+                    // Reset icons (simple approach)
+                    const icon = btn.querySelector('i');
+                    if(icon && !btn.querySelector('.animate-spin')) icon.classList.remove('hidden');
+                });
+
+                genBtn.disabled = appState.loading || appState.brainstorming;
+                genBtn.querySelector('.btn-text').textContent = appState.loading ? 'AI 正在撰寫中...' : 'Step 2: 生成初稿';
+                
+                brainBtn.disabled = appState.loading || appState.brainstorming;
+                brainBtn.querySelector('span').textContent = appState.brainstorming ? '發想中...' : 'AI 靈感發想';
+
+                refineBtn.disabled = appState.loading;
+                refineBtn.querySelector('.btn-text').textContent = appState.loading ? '專業修正中...' : 'Step 4: 執行修正';
+
+                document.getElementById('btn-export').disabled = !hasContent;
+
+                // Suggestions
+                const suggContainer = document.getElementById('suggestions-container');
+                const suggList = document.getElementById('suggestions-list');
+                if (appState.suggestedTitles.length > 0) {
+                    suggContainer.classList.remove('hidden');
+                    suggList.innerHTML = appState.suggestedTitles.map(title => `
+                        <div onclick="app.applyTitle('${title.replace(/'/g, "\\'")}')" 
+                             class="bg-white border border-purple-200 p-2 rounded text-sm text-slate-700 cursor-pointer hover:bg-purple-600 hover:text-white hover:border-purple-600 transition-all shadow-sm">
+                            ${title}
+                        </div>
+                    `).join('');
+                } else {
+                    suggContainer.classList.add('hidden');
+                }
+                
+                lucide.createIcons();
+            },
+
+            createNewProject: (confirmAction = true) => {
+                if (confirmAction && !confirm("確定要開啟新專案嗎？目前的內容若未儲存將會遺失。")) return;
+
+                appState.currentProject = {
+                    id: generateId(),
+                    name: '未命名課程',
+                    inputs: { 
+                        situation: OPTIONS.situations[0], 
+                        audience: OPTIONS.audiences[0], 
+                        duration: OPTIONS.durations[0], 
+                        topic: '',
+                        backgroundSupplement: ''
+                    },
+                    generatedContent: '',
+                    refinementPrompt: '',
+                    history: []
+                };
+                appState.suggestedTitles = [];
+                appState.originalContent = null;
+                appState.viewMode = 'original';
+                app.updateUI();
+                app.toggleHistory(false);
+                
+                if(confirmAction) showToast("已開啟新專案", "success");
+            },
+
+            saveProject: () => {
+                if (!appState.currentProject.inputs.topic) {
+                    showToast("請先輸入課程主題才能儲存", "warning");
+                    return;
+                }
+                
+                showToast("正在儲存專案...", "info");
+
+                // Check if we are saving a Variant (Translation/Promo/Social)
+                let projectToSave = { ...appState.currentProject };
+                let isVariantSave = false;
+                let suffix = "";
+
+                if (appState.originalContent) {
+                    isVariantSave = true;
+                    if (appState.viewMode === 'translate') suffix = " (EN)";
+                    if (appState.viewMode === 'promo') suffix = " (Promo)";
+                    if (appState.viewMode === 'social') suffix = " (Social)";
+                    
+                    projectToSave.id = generateId(); // New ID for variant
+                    projectToSave.name = (appState.currentProject.name === '未命名課程' ? appState.currentProject.inputs.topic : appState.currentProject.name) + suffix;
+                } else {
+                    // Normal save
+                    projectToSave.name = appState.currentProject.name === '未命名課程' ? appState.currentProject.inputs.topic : appState.currentProject.name;
+                    projectToSave.lastModified = new Date().toISOString();
+                }
+
+                const existingIndex = appState.projects.findIndex(p => p.id === projectToSave.id);
+                if (existingIndex >= 0) {
+                    appState.projects[existingIndex] = projectToSave;
+                } else {
+                    appState.projects.unshift(projectToSave);
+                }
+                
+                if (isVariantSave) {
+                    // Switch to the new project ID context, effectively "Save As"
+                    appState.currentProject.id = projectToSave.id;
+                    appState.currentProject.name = projectToSave.name;
+                    // We stay in the variant view, but now it's a saved file. 
+                    // To keep it simple, we don't clear originalContent immediately so they can still revert if they want.
+                } else {
+                    appState.currentProject = projectToSave;
+                }
+
+                localStorage.setItem('course_projects', JSON.stringify(appState.projects));
+                
+                setTimeout(() => {
+                    showToast(isVariantSave ? `已另存為${suffix}版專案！` : "專案儲存成功！", "success");
+                    app.renderHistoryList();
+                }, 500);
+            },
+
+            loadProject: (id) => {
+                const project = appState.projects.find(p => p.id === id);
+                if (project) {
+                    showToast("正在載入...", "info");
+                    appState.currentProject = JSON.parse(JSON.stringify(project));
+                    if(!appState.currentProject.inputs.backgroundSupplement) appState.currentProject.inputs.backgroundSupplement = '';
+                    
+                    appState.suggestedTitles = [];
+                    appState.originalContent = null; 
+                    appState.viewMode = 'original';
+                    
+                    setTimeout(() => {
+                        app.updateUI();
+                        app.toggleHistory(false);
+                        showToast("專案載入完成", "success");
+                    }, 300);
+                }
+            },
+
+            deleteProject: (id, event) => {
+                event.stopPropagation();
+                if (confirm('確定要刪除此專案嗎？')) {
+                    appState.projects = appState.projects.filter(p => p.id !== id);
+                    localStorage.setItem('course_projects', JSON.stringify(appState.projects));
+                    app.renderHistoryList();
+                    showToast("專案已刪除", "info");
+                }
+            },
+
+            toggleHistory: (forceState) => {
+                const drawer = document.getElementById('history-drawer');
+                if (forceState !== undefined) {
+                    forceState ? drawer.classList.remove('hidden') : drawer.classList.add('hidden');
+                } else {
+                    drawer.classList.toggle('hidden');
+                }
+                if (!drawer.classList.contains('hidden')) {
+                    app.renderHistoryList();
+                }
+            },
+
+            renderHistoryList: () => {
+                const list = document.getElementById('history-list');
+                const empty = document.getElementById('history-empty');
+                
+                if (appState.projects.length === 0) {
+                    list.innerHTML = '';
+                    empty.classList.remove('hidden');
+                    return;
+                }
+
+                empty.classList.add('hidden');
+                list.innerHTML = appState.projects.map(p => `
+                    <div onclick="app.loadProject('${p.id}')" class="p-4 border rounded-lg hover:bg-slate-50 cursor-pointer group relative transition-all shadow-sm hover:shadow-md bg-white">
+                        <h4 class="font-bold text-slate-800 mb-1">${p.name}</h4>
+                        <div class="flex items-center text-xs text-slate-500 mt-1 space-x-2">
+                            <span class="bg-slate-100 px-1.5 py-0.5 rounded">${p.inputs.situation}</span>
+                            <span>·</span>
+                            <span>${p.inputs.duration}</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">最後修改: ${new Date(p.lastModified || Date.now()).toLocaleDateString()}</p>
+                        <button onclick="app.deleteProject('${p.id}', event)" class="absolute top-4 right-4 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-2 hover:bg-red-50 rounded-full">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `).join('');
+                lucide.createIcons();
+            },
+
+            applyTitle: (title) => {
+                appState.currentProject.inputs.topic = title;
+                appState.suggestedTitles = [];
+                app.updateUI();
+                showToast("已套用標題", "success");
+            },
+
+            restoreOriginal: () => {
+                if (appState.originalContent) {
+                    appState.currentProject.generatedContent = appState.originalContent;
+                    appState.originalContent = null;
+                    appState.viewMode = 'original';
+                    app.updateUI();
+                    showToast("已還原回完整大綱", "success");
+                }
+            },
+
+            exportToWord: () => {
+                const htmlContent = appState.currentProject.generatedContent;
+                if (!htmlContent) return;
+                
+                showToast("準備匯出 Word 檔...", "info");
+                
+                const filename = appState.currentProject.name || 'course_outline';
+                const header = `
+                    <html xmlns:o='urn:schemas-microsoft-com:office:office' 
+                    xmlns:w='urn:schemas-microsoft-com:office:word' 
+                    xmlns='http://www.w3.org/TR/REC-html40'>
+                    <head><meta charset='utf-8'><title>${filename}</title>
+                    <style>
+                    body { font-family: 'Microsoft JhengHei', 'Calibri', sans-serif; line-height: 1.6; color: #333; font-size: 12pt; }
+                    h1 { font-size: 26pt; color: #1e293b; border-bottom: 4px solid #334155; padding-bottom: 15px; margin-top: 30px; margin-bottom: 30px; text-align: center; font-weight: 900; }
+                    h2 { font-size: 18pt; color: #fff; background-color: #334155; padding: 10px 15px; margin-top: 40px; margin-bottom: 20px; font-weight: bold; border-left: 12px solid #1e293b; page-break-after: avoid; }
+                    h3 { font-size: 14pt; color: #0f172a; margin-top: 25px; margin-bottom: 12px; font-weight: bold; border-bottom: 2px solid #cbd5e1; display: inline-block; padding-bottom: 5px; }
+                    p { margin-bottom: 12px; text-align: justify; line-height: 1.8; }
+                    ul { margin-bottom: 15px; padding-left: 25px; }
+                    li { margin-bottom: 8px; list-style-type: square; }
+                    b, strong { color: #1d4ed8; font-weight: 800; background-color: #eff6ff; padding: 0 4px; border-radius: 2px; } 
+                    blockquote { border-left: 6px solid #3b82f6; background-color: #f8fafc; padding: 20px; margin: 30px 0; font-style: italic; color: #475569; font-size: 11pt; }
+                    table { border-collapse: collapse; width: 100%; margin: 25px 0; font-size: 11pt; border: 2px solid #64748b; page-break-inside: avoid; }
+                    th { border: 1px solid #94a3b8; background-color: #e2e8f0; color: #334155; padding: 12px; font-weight: bold; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; }
+                    td { border: 1px solid #cbd5e1; padding: 10px 15px; vertical-align: top; }
+                    tr:nth-child(even) { background-color: #f1f5f9; }
+                    </style>
+                    </head><body>
+                `;
+                const footer = "</body></html>";
+                const sourceHTML = header + htmlContent + footer;
+                const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(sourceHTML);
+                const fileDownload = document.createElement("a");
+                document.body.appendChild(fileDownload);
+                fileDownload.href = source;
+                fileDownload.download = `${filename}.doc`;
+                fileDownload.click();
+                document.body.removeChild(fileDownload);
+                
+                showToast("下載開始", "success");
+            },
+
+            // --- Gemini API Logic ---
+            callGeminiAPI: async (mode = 'initial') => {
+                if (!appState.apiKey) {
+                    showToast("請先輸入 API Key", "warning");
+                    return;
+                }
+
+                if (mode === 'brainstorm' && !appState.currentProject.inputs.topic) {
+                    showToast("請先輸入關鍵字", "warning");
+                    return;
+                }
+
+                if (mode === 'initial' && !appState.currentProject.inputs.topic) {
+                    showToast("請輸入課程主題", "warning");
+                    return;
+                }
+
+                // UI Feedback
+                appState.loading = true;
+                if (mode === 'brainstorm') {
+                    appState.brainstorming = true;
+                    showToast("AI 正在發想靈感...", "info");
+                } else if (mode === 'translate') {
+                    showToast("正在翻譯成英文...", "info");
+                } else if (mode === 'promo') {
+                    showToast("正在生成宣傳精簡版...", "info");
+                } else if (mode === 'social') {
+                    showToast("正在撰寫社群貼文...", "info");
+                } else if (mode === 'refine') {
+                    showToast("正在修正內容...", "info");
+                } else {
+                    showToast("AI 正在撰寫大綱...", "info");
+                }
+                app.updateUI();
+
+                // Logic Preparation
+                let systemInstruction = "";
+                let userPrompt = "";
+
+                // Save original before switching views (Translate, Promo, Social)
+                if (['translate', 'promo', 'social'].includes(mode)) {
+                    if (!appState.originalContent) {
+                        appState.originalContent = appState.currentProject.generatedContent;
+                    }
+                    appState.viewMode = mode;
+                }
+
+                if (mode === 'brainstorm') {
+                    systemInstruction = `你是一位頂尖的行銷文案大師與課程設計顧問。你的專長是將平淡無奇的主題轉化為「高點擊、高價值、針對性強」的課程標題。
+                    請根據使用者提供的「關鍵字」、「目標對象」與「情境」，發想 6 個不同切入點的專業課程標題。
+                    請直接輸出這 6 個標題，每行一個，不要有編號。`;
+                    userPrompt = `[關鍵字]：${appState.currentProject.inputs.topic}\n[情境]：${appState.currentProject.inputs.situation}\n[對象]：${appState.currentProject.inputs.audience}\n請給我 6 個超吸睛的課程標題建議。`;
+                
+                } else if (mode === 'translate') {
+                    systemInstruction = `你是一位專業的雙語翻譯專家，專精於商務與教育領域。請將使用者提供的 HTML 課程大綱內容，翻譯成【專業商用英文 (Professional Business English)】。
+                    【重要規則】1. 嚴格保留所有 HTML 標籤與結構。2. 僅翻譯文字內容。3. 專有名詞請使用標準英文術語。`;
+                    userPrompt = `請將以下 HTML 內容翻譯成英文：\n${appState.currentProject.generatedContent}`;
+                
+                } else if (mode === 'promo') {
+                    systemInstruction = `你是一位專業的行銷企劃總監 (TONY 老師的 AI 助手)。請根據使用者目前的 HTML 課程大綱，提煉出一份【高轉換率的課程招生宣傳文案 (Brochure/Landing Page Content)】。
+                    
+                    【結構要求】請使用 HTML 格式輸出：
+                    1. <h1>：吸睛的主標題 (Slogan)。
+                    2. <p>：課程簡介 (Highlight)。
+                    3. <ul>：誰適合這門課 (Target Audience)。
+                    4. <ul>：你將學會什麼 (Key Takeaways/Benefits)。
+                    5. <blockquote>：結尾強力的呼籲 (Call to Action)。
+                    
+                    【語氣】專業、精煉、直擊痛點、強調效益。`;
+                    userPrompt = `請將以下 HTML 課程大綱，改寫為「宣傳精簡版」：\n${appState.currentProject.generatedContent || appState.originalContent}`;
+                
+                } else if (mode === 'social') {
+                    systemInstruction = `你是一位社群行銷大神 (Social Media Expert)。請根據使用者目前的 HTML 課程大綱，撰寫一篇適合發布在 Facebook 或 LinkedIn 的【高互動社群貼文】。
+                    
+                    【結構要求】請使用 HTML 格式輸出 (模擬貼文排版)：
+                    1. <p>：【Hook】開頭第一句就要抓住眼球 (使用 Emoji 🚀🔥)。
+                    2. <p>：【Story/Pain】描述行業痛點或現狀。
+                    3. <p>：【Value】這門課如何解決問題 (條列重點)。
+                    4. <p>：【CTA】報名資訊或互動引導。
+                    5. <p>：【Hashtags】相關標籤 (如 #AI #行銷 #課程)。
+                    
+                    【語氣】口語化、熱情、高互動性、多使用 Emoji。`;
+                    userPrompt = `請將以下 HTML 課程大綱，改寫為「社群貼文版」：\n${appState.currentProject.generatedContent || appState.originalContent}`;
+
+                } else {
+                    // Initial or Refine
+                    systemInstruction = `你是一位資深的企業顧問講師 (TONY 楊文澤)。請根據使用者的課程情境，產出【極度專業】、【格式嚴謹】的 HTML 課程大綱。
+                    【核心原則】使用 <h1> <h2> <table> <strong> 等標籤，結構嚴謹，內容專業。`;
+                    if (mode === 'initial') {
+                        userPrompt = `[情境]：${appState.currentProject.inputs.situation}\n[對象]：${appState.currentProject.inputs.audience}\n[時長]：${appState.currentProject.inputs.duration}\n[主題]：${appState.currentProject.inputs.topic}\n[補充]：${appState.currentProject.inputs.backgroundSupplement || "無"}\n請依據上述情境生成 HTML 課程大綱。`;
+                    } else if (mode === 'refine') {
+                        userPrompt = `這是前一輪生成的 HTML 內容：\n${appState.currentProject.generatedContent}\n【修正要求】：\n${appState.currentProject.refinementPrompt}\n請修正並重新輸出完整 HTML。`;
+                    }
+                }
+
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-pro:generateContent?key=${appState.apiKey}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: userPrompt }] }],
+                            systemInstruction: { parts: [{ text: systemInstruction }] }
+                        })
+                    });
+
+                    const data = await response.json();
+                    
+                    if (data.error) throw new Error(data.error.message);
+
+                    let generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text || "生成失敗";
+                    
+                    if (mode === 'brainstorm') {
+                        const lines = generatedText.split('\n').filter(line => line.trim().length > 0).map(line => line.replace(/^[\d-.\s]+/, '').trim());
+                        appState.suggestedTitles = lines;
+                        showToast("靈感發想完成！", "success");
+                    } else {
+                        generatedText = generatedText.replace(/^```html/i, '').replace(/^```/i, '').replace(/```$/i, '');
+                        appState.currentProject.generatedContent = generatedText;
+                        if (mode === 'refine') appState.currentProject.refinementPrompt = '';
+                        appState.currentProject.history.push({ date: new Date(), type: mode });
+                        
+                        let finishMsg = "生成完成！";
+                        if (mode === 'promo') finishMsg = "宣傳文案生成完畢！";
+                        if (mode === 'social') finishMsg = "社群貼文生成完畢！";
+                        if (mode === 'translate') finishMsg = "翻譯完成！";
+                        
+                        showToast(finishMsg, "success");
+                    }
+
+                } catch (err) {
+                    showToast(`錯誤: ${err.message}`, "warning");
+                } finally {
+                    appState.loading = false;
+                    appState.brainstorming = false;
+                    app.updateUI();
+                }
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', app.init);
+    </script>
+</body>
+</html>
